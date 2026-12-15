@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phân tích giá vàng XAU/USD – CFD</title>
+<meta name="claude:search" content="Công cụ phân tích kỹ thuật giá vàng XAU/USD cho giao dịch CFD (như Futu). Dán dữ liệu giá hoặc tạo dữ liệu mẫu, cập nhật giá trực tiếp, xem biểu đồ nến, khối lượng (volume), giờ biến động cao nhất trong ngày, SMA, Bollinger, RSI, MACD, tín hiệu tổng hợp và máy tính khối lượng lệnh, ký quỹ, rủi ro.">
+<style>
+:root{--bg:#faf8f3;--card:#fff;--tx:#222;--mu:#777;--bd:#e5e0d3;--ac:#b8860b;--up:#0a8f4f;--dn:#d33;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15130e;--card:#201d15;--tx:#eee8d8;--mu:#a49c85;--bd:#37321f;--ac:#e0b43c;--up:#3ccf7f;--dn:#ff6a6a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15130e;--card:#201d15;--tx:#eee8d8;--mu:#a49c85;--bd:#37321f;--ac:#e0b43c;--up:#3ccf7f;--dn:#ff6a6a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.w{max-width:980px;margin:auto;padding:16px}
+h1{font-size:22px;margin:0 0 2px;color:var(--ac)}h2{font-size:15px;margin:0 0 8px}
+.sub{color:var(--mu);font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+label{font-size:12px;color:var(--mu);display:block}
+input,textarea,select{width:100%;box-sizing:border-box;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px;font:inherit}
+textarea{height:90px;font:12px monospace}
+button{background:var(--ac);color:#111;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;margin:6px 6px 0 0}
+button.s{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.k{padding:8px;border:1px solid var(--bd);border-radius:8px}.k b{display:block;font-size:17px}.k span{font-size:12px;color:var(--mu)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+canvas{width:100%;display:block}
+.sig{font-size:20px;font-weight:700}
+ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.note{font-size:12px;color:var(--mu)}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🥇 Phân tích giá vàng XAU/USD</h1>
+<div class="sub">Phân tích kỹ thuật cho CFD vàng (Futu và các sàn khác). Dán dữ liệu giá đóng cửa từ sàn của bạn.</div>
+
+<div class="card"><h2>⚡ Giá trực tiếp <span class="note">(PAXG/USDT trên Binance, bám sát giá vàng spot)</span></h2>
+<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span id="lp" style="font-size:32px;font-weight:700">--</span><span id="lc"></span><span id="ls" class="note">Chưa kết nối</span></div>
+<div class="g" style="margin-top:8px"><div><label>Khung nến</label><select id="iv"><option value="1m">1 phút</option><option value="5m">5 phút</option><option value="15m" selected>15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d">1 ngày</option></select></div></div>
+<button id="lb" onclick="toggleLive()">Bật giá trực tiếp</button>
+<div class="note" style="margin-top:6px">Giá lấy từ token PAXG (1 token = 1 oz vàng), có thể lệch nhẹ so với XAU/USD CFD trên Futu. Chỉ hoạt động khi mở file HTML bằng trình duyệt, không chạy trong khung xem trước của Claude.</div></div>
+
+<div class="card">
+<h2>1. Dữ liệu giá</h2>
+<label>Mỗi dòng 1 giá đóng cửa, hoặc CSV: [ngày giờ, vd 2026-12-15 14:00,]mở,cao,thấp,đóng[,volume] (≥ 30 dòng)</label>
+<textarea id="data" placeholder="2650.5&#10;2655.2&#10;..."></textarea>
+<div class="g" style="margin-top:8px">
+<div><label>Giá bắt đầu (dữ liệu mẫu)</label><input id="sp" type="number" value="2650"></div>
+<div><label>Số nến mẫu</label><input id="n" type="number" value="240"></div>
+<div><label>Biến động mẫu (%/nến)</label><input id="vol" type="number" step="0.1" value="0.6"></div>
+</div>
+<button onclick="demo()">Tạo dữ liệu mẫu</button><button onclick="run()">Phân tích</button><button class="s" onclick="document.getElementById('data').value=''">Xoá</button>
+<div class="note" style="margin-top:6px">Futu không có API công khai. Nếu muốn dùng đúng giá Futu CFD, hãy sao chép dữ liệu từ Futu hoặc TradingView rồi dán vào đây.</div>
+</div>
+
+<div id="out" style="display:none">
+<div class="card"><h2>2. Tín hiệu tổng hợp</h2><div id="sig" class="sig"></div><ul id="why"></ul>
+<div class="g" id="kp" style="margin-top:10px"></div></div>
+<div class="card"><h2>3. Biểu đồ giá <span class="note">(SMA20 xanh, SMA50 tím, Bollinger xám)</span></h2><button class="s" onclick="mode='candle';run()">Nến</button><button class="s" onclick="mode='line';run()">Đường</button><canvas id="c1" height="320"></canvas><h2 style="margin-top:10px">Khối lượng (Volume) <span class="note">(đường vàng: TB20)</span></h2><canvas id="c3" height="100"></canvas></div>
+<div class="card"><h2>4. RSI(14)</h2><canvas id="c2" height="110"></canvas></div>
+<div class="card"><h2>5. Giờ biến động cao nhất trong ngày <span class="note">(biên độ cao–thấp trung bình mỗi nến, 3 giờ mạnh nhất tô vàng)</span></h2>
+<label>Cộng thêm giờ để quy về giờ Việt Nam (dữ liệu giờ HK UTC+8 thì nhập -1)</label><input id="tz" type="number" value="0" style="max-width:120px;margin-bottom:8px" onchange="hourChart()">
+<canvas id="c4" height="180"></canvas><ul id="hl"></ul>
+<div class="note" style="margin-top:6px">Tham khảo chung (giờ VN): mở phiên Âu khoảng 14h, mở phiên Mỹ và tin kinh tế Mỹ khoảng 19h30–21h30 (lệch 1 giờ theo mùa). Hãy đối chiếu với kết quả từ dữ liệu của bạn. Cần dữ liệu theo giờ hoặc phút có cột thời gian.</div></div>
+<div class="card"><h2>6. Máy tính lệnh CFD</h2>
+<div class="g">
+<div><label>Vốn (USD)</label><input id="bal" type="number" value="5000"></div>
+<div><label>Rủi ro mỗi lệnh (%)</label><input id="rk" type="number" step="0.1" value="1"></div>
+<div><label>Giá vào</label><input id="en" type="number" step="0.01"></div>
+<div><label>Giá cắt lỗ</label><input id="sl" type="number" step="0.01"></div>
+<div><label>Giá chốt lời</label><input id="tp" type="number" step="0.01"></div>
+<div><label>Đòn bẩy (x)</label><input id="lev" type="number" value="20"></div>
+<div><label>Quy mô 1 lot (oz)</label><input id="cs" type="number" value="100"></div>
+</div>
+<button onclick="calc()">Tính</button>
+<div class="g" id="cr" style="margin-top:10px"></div>
+<div class="note" style="margin-top:6px">Quy mô lot, đòn bẩy và ký quỹ khác nhau theo sàn. Hãy kiểm tra thông số hợp đồng vàng CFD thực tế trên Futu.</div></div>
+</div>
+<div class="note">Chỉ mang tính tham khảo giáo dục, không phải lời khuyên đầu tư. CFD có đòn bẩy, rủi ro mất vốn cao.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);let P=[],C=[],I={},mode='candle';
+function demo(){let p=+$('sp').value,n=+$('n').value,v=+$('vol').value/100,a=[],t=0;
+for(let i=0;i<n;i++){const d=new Date(Date.UTC(2026,11,1,i)),hr=d.getUTCHours(),vv=v*(hr==20||hr==21?2.4:hr==14||hr==15?1.7:hr<6?.5:1);t=t*.9+(Math.random()-.5)*vv*.6;const o=p,c=p*(1+t+(Math.random()-.5)*vv*1.6),h=Math.max(o,c)*(1+Math.random()*vv*.4),l=Math.min(o,c)*(1-Math.random()*vv*.4),vo=Math.round(8000*(vv/v)*(1+Math.abs(c/o-1)/vv*2)*(.6+Math.random()*.8));a.push([d.toISOString().slice(0,16).replace('T',' ')].concat([o,h,l,c].map(x=>x.toFixed(2)),vo).join(','));p=c}
+$('data').value=a.join('\n');run()}
+function parse(){C=[];let pc=null;$('data').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{const raw=l.split(/[,;\t]/);let a=raw.map(Number),hr=null;if(isNaN(a[0])&&a.length>1){const m=raw[0].match(/(\d{1,2}):(\d{2})/);if(m)hr=+m[1];a.shift()}a=a.filter(x=>!isNaN(x));if(a.length==1){const c=a[0],o=pc??c;C.push({o,h:Math.max(o,c),l:Math.min(o,c),c,v:null,hr});pc=c}else if(a.length>=4){C.push({o:a[0],h:a[1],l:a[2],c:a[3],v:a[4]??null,hr});pc=a[3]}});C=C.filter(k=>k.c>0);return C.map(k=>k.c)}
+const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((s,x)=>s+x,0)/n);
+function ema(a,n){const k=2/(n+1);let e=a[0];return a.map((x,i)=>(e=i?x*k+e*(1-k):x))}
+function rsi(a,n=14){const r=Array(a.length).fill(null);let g=0,l=0;
+for(let i=1;i<a.length;i++){const d=a[i]-a[i-1],u=Math.max(d,0),w=Math.max(-d,0);
+if(i<=n){g+=u/n;l+=w/n}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n}
+if(i>=n)r[i]=l?100-100/(1+g/l):100}return r}
+function run(){P=parse();if(P.length<30){alert('Cần ít nhất 30 giá.');return}
+const s20=sma(P,20),s50=sma(P,50),e12=ema(P,12),e26=ema(P,26),macd=e12.map((x,i)=>x-e26[i]),sg=ema(macd,9),R=rsi(P);
+const bb=P.map((_,i)=>{if(i<19)return null;const m=s20[i],sd=Math.sqrt(P.slice(i-19,i+1).reduce((s,x)=>s+(x-m)**2,0)/20);return[m-2*sd,m+2*sd]});
+const L=P.length-1,px=P[L],r=R[L],m=macd[L],h=m-sg[L],b=bb[L],w=P.slice(-30);
+const sup=Math.min(...w),res=Math.max(...w),ch=(px/P[L-1]-1)*100;
+let atr=0;for(let i=L-13;i<=L;i++)atr+=Math.abs(P[i]-P[i-1])/14;
+let sc=0,why=[];
+if(s20[L]!=null){if(px>s20[L]){sc++;why.push('Giá trên SMA20: xu hướng ngắn hạn tăng')}else{sc--;why.push('Giá dưới SMA20: xu hướng ngắn hạn giảm')}}
+if(s50[L]!=null){if(s20[L]>s50[L]){sc++;why.push('SMA20 trên SMA50: xu hướng trung hạn tăng')}else{sc--;why.push('SMA20 dưới SMA50: xu hướng trung hạn giảm')}}
+if(h>0){sc++;why.push('MACD trên đường tín hiệu: động lượng tăng')}else{sc--;why.push('MACD dưới đường tín hiệu: động lượng giảm')}
+if(r>70){sc--;why.push('RSI '+r.toFixed(0)+' > 70: quá mua, dễ điều chỉnh')}else if(r<30){sc++;why.push('RSI '+r.toFixed(0)+' < 30: quá bán, có thể hồi')}else why.push('RSI '+r.toFixed(0)+': vùng trung tính');
+if(b){if(px>b[1]){sc--;why.push('Giá vượt dải Bollinger trên: căng, rủi ro quay đầu')}else if(px<b[0]){sc++;why.push('Giá thủng dải Bollinger dưới: có thể hồi')}}
+const t=sc>=3?['MUA (tích cực)','up']:sc<=-3?['BÁN (tiêu cực)','dn']:sc>0?['Nghiêng về tăng','up']:sc<0?['Nghiêng về giảm','dn']:['Trung lập',''];
+I={px,atr,sup,res,up:sc>=0};
+$('sig').innerHTML='<span class="'+t[1]+'">'+t[0]+'</span> <span class="note">(điểm '+sc+'/5)</span>';
+$('why').innerHTML=why.map(x=>'<li>'+x+'</li>').join('');
+const K=(a,b,c)=>'<div class="k"><span>'+a+'</span><b class="'+(c||'')+'">'+b+'</b></div>';
+$('kp').innerHTML=K('Giá hiện tại',px.toFixed(2),ch>=0?'up':'dn')+K('Thay đổi nến cuối',ch.toFixed(2)+'%',ch>=0?'up':'dn')+K('RSI(14)',r.toFixed(1))+K('MACD hist',h.toFixed(2),h>=0?'up':'dn')+K('ATR(14)',atr.toFixed(2))+(C[L].v!=null?K('Volume nến cuối',Math.round(C[L].v).toLocaleString())+K('Volume / TB20',(C[L].v/(C.slice(-20).reduce((s,k)=>s+k.v,0)/20)).toFixed(2)+'x'):'')+K('Hỗ trợ (30 nến)',sup.toFixed(2))+K('Kháng cự (30 nến)',res.toFixed(2));
+$('out').style.display='block';
+if(!live||!$('en').value){$('en').value=px.toFixed(2);$('sl').value=(px-1.5*atr).toFixed(2);$('tp').value=(px+3*atr).toFixed(2)}
+draw('c1',[...(mode=='line'?[{d:P,c:'#b8860b',w:2}]:[]),{d:s20,c:'#2a7fd4'},{d:s50,c:'#a040c0'},{d:bb.map(x=>x&&x[0]),c:'#888',dash:1},{d:bb.map(x=>x&&x[1]),c:'#888',dash:1}],null,null,mode=='candle');
+draw('c2',[{d:R,c:'#b8860b',w:2}],[30,70],[0,100]);volChart();hourChart();calc()}
+function draw(id,S,lines,rng,cd){const c=$(id),dpr=devicePixelRatio||1,W=c.clientWidth,H=+c.getAttribute('height');c.width=W*dpr;c.height=H*dpr;
+const x=c.getContext('2d');x.scale(dpr,dpr);const st=getComputedStyle(document.documentElement),tx=st.getPropertyValue('--mu');
+let v=S.flatMap(s=>s.d).concat(cd?C.flatMap(k=>[k.h,k.l]):[]).filter(a=>a!=null),lo=rng?rng[0]:Math.min(...v),hi=rng?rng[1]:Math.max(...v);const pd=rng?0:(hi-lo)*.05;lo-=pd;hi+=pd;
+const n=P.length,X=i=>40+i*(W-48)/(n-1),Y=y=>H-14-(y-lo)/(hi-lo)*(H-24);
+x.font='11px sans-serif';x.fillStyle=tx;x.strokeStyle='rgba(128,128,128,.25)';
+for(let i=0;i<=4;i++){const y=lo+(hi-lo)*i/4;x.beginPath();x.moveTo(40,Y(y));x.lineTo(W-8,Y(y));x.stroke();x.fillText(y.toFixed(rng?0:0),2,Y(y)+4)}
+(lines||[]).forEach(l=>{x.setLineDash([4,4]);x.strokeStyle='#d33';x.beginPath();x.moveTo(40,Y(l));x.lineTo(W-8,Y(l));x.stroke()});
+if(cd){const bw=Math.max(1,(W-48)/n*.6);C.forEach((k,i)=>{x.strokeStyle=x.fillStyle=st.getPropertyValue(k.c>=k.o?'--up':'--dn').trim();x.lineWidth=1;x.setLineDash([]);x.beginPath();x.moveTo(X(i),Y(k.h));x.lineTo(X(i),Y(k.l));x.stroke();const y1=Y(Math.max(k.o,k.c)),y2=Y(Math.min(k.o,k.c));x.fillRect(X(i)-bw/2,y1,bw,Math.max(1,y2-y1))})}
+S.forEach(s=>{x.setLineDash(s.dash?[3,3]:[]);x.strokeStyle=s.c;x.lineWidth=s.w||1.2;x.beginPath();let f=1;s.d.forEach((y,i)=>{if(y==null)return;f?x.moveTo(X(i),Y(y)):x.lineTo(X(i),Y(y));f=0});x.stroke()});x.setLineDash([])}
+function volChart(){const c=$('c3'),dpr=devicePixelRatio||1,W=c.clientWidth,H=+c.getAttribute('height');c.width=W*dpr;c.height=H*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);const st=getComputedStyle(document.documentElement),g=n=>st.getPropertyValue(n).trim();x.font='11px sans-serif';x.fillStyle=g('--mu');
+if(C.every(k=>k.v==null)){x.fillText('Không có dữ liệu volume. Dùng CSV: mở,cao,thấp,đóng,volume.',8,H/2);return}
+const V=C.map(k=>k.v||0),mx=Math.max(...V),n=C.length,X=i=>40+i*(W-48)/(n-1),bw=Math.max(1,(W-48)/n*.6),Y=v=>H-14-v/mx*(H-24);x.fillText(Math.round(mx).toLocaleString(),2,12);
+C.forEach((k,i)=>{x.fillStyle=g(k.c>=k.o?'--up':'--dn');x.globalAlpha=.75;x.fillRect(X(i)-bw/2,Y(V[i]),bw,H-14-Y(V[i]))});x.globalAlpha=1;
+const m=sma(V,20);x.strokeStyle=g('--ac');x.lineWidth=1.5;x.beginPath();let f=1;m.forEach((y,i)=>{if(y==null)return;f?x.moveTo(X(i),Y(y)):x.lineTo(X(i),Y(y));f=0});x.stroke()}
+function hourChart(){const c=$('c4'),dpr=devicePixelRatio||1,W=c.clientWidth,H=+c.getAttribute('height');c.width=W*dpr;c.height=H*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);const st=getComputedStyle(document.documentElement),g=n=>st.getPropertyValue(n).trim(),s=+$('tz').value||0;x.font='11px sans-serif';x.fillStyle=g('--mu');
+const S=Array(24).fill(0),U=Array(24).fill(0),N=Array(24).fill(0);
+C.forEach(k=>{if(k.hr==null)return;const h=(((k.hr+s)%24)+24)%24;S[h]+=(k.h-k.l)/k.o*100;U[h]+=k.h-k.l;N[h]++});
+const A=S.map((v,i)=>N[i]?v/N[i]:0);
+if(N.filter(n=>n).length<2){x.fillText('Cần cột thời gian (vd 2026-12-15 14:00) và dữ liệu theo giờ/phút để thống kê.',8,H/2);$('hl').innerHTML='';return}
+const mx=Math.max(...A),rank=A.map((v,i)=>i).filter(i=>N[i]).sort((a,b)=>A[b]-A[a]),top=rank.slice(0,3),bw=(W-48)/24,Y=v=>H-22-v/mx*(H-34);
+x.fillText(mx.toFixed(2)+'%',2,12);
+A.forEach((v,i)=>{const t=top.includes(i);x.fillStyle=g(t?'--ac':'--mu');x.globalAlpha=t?1:.45;x.fillRect(40+i*bw+2,Y(v),bw-4,H-22-Y(v));x.globalAlpha=1;x.fillStyle=g('--mu');if(i%2==0)x.fillText(i,40+i*bw+bw/2-5,H-6)});
+$('hl').innerHTML=rank.slice(0,5).map((i,j)=>'<li><b>'+String(i).padStart(2,'0')+':00–'+String((i+1)%24).padStart(2,'0')+':00</b>: biên độ TB '+A[i].toFixed(3)+'% (~'+(U[i]/N[i]).toFixed(2)+' USD), '+N[i]+' nến'+(j<3?' 🔥':'')+'</li>').join('')}
+function calc(){const b=+$('bal').value,rk=+$('rk').value/100,e=+$('en').value,s=+$('sl').value,t=+$('tp').value,lv=+$('lev').value,cs=+$('cs').value;
+const d=Math.abs(e-s);if(!d){return}const risk=b*rk,lots=risk/(d*cs),mg=lots*cs*e/lv,rw=Math.abs(t-e)*cs*lots;
+const K=(a,v,c)=>'<div class="k"><span>'+a+'</span><b class="'+(c||'')+'">'+v+'</b></div>';
+$('cr').innerHTML=K('Chiều lệnh',e>s?'MUA (Long)':'BÁN (Short)')+K('Rủi ro tối đa','$'+risk.toFixed(2),'dn')+K('Khối lượng',lots.toFixed(3)+' lot')+K('Ký quỹ cần','$'+mg.toFixed(2))+K('Lợi nhuận mục tiêu','$'+rw.toFixed(2),'up')+K('Tỷ lệ R:R','1 : '+(Math.abs(t-e)/d).toFixed(2))+K('Ký quỹ / vốn',(mg/b*100).toFixed(1)+'%',mg>b?'dn':'')}
+let live=false,ws=null,LV=[],lt=0;
+const fmt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())};
+function refresh(){$('data').value=LV.map(k=>[fmt(k[0]),k[1],k[2],k[3],k[4],k[5]].join(',')).join('\n');run()}
+function setSt(t,c){$('ls').textContent=t;$('ls').style.color=c||''}
+async function toggleLive(){if(live){stopLive();return}
+live=true;$('lb').textContent='Tắt giá trực tiếp';setSt('Đang kết nối...');
+try{const r=await fetch('https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval='+$('iv').value+'&limit=500');if(!r.ok)throw 0;
+LV=(await r.json()).map(k=>[k[0],+k[1],+k[2],+k[3],+k[4],+k[5]]);$('lp').textContent=LV[LV.length-1][4].toFixed(2);refresh();openWS()}
+catch(e){stopLive();setSt('Không kết nối được. Hãy tải file HTML về và mở bằng trình duyệt (không chạy trong khung xem của Claude).','var(--dn)')}}
+function stopLive(){live=false;if(ws){ws.onclose=null;ws.close();ws=null}$('lb').textContent='Bật giá trực tiếp';setSt('Đã tắt')}
+function openWS(){if(!live)return;ws=new WebSocket('wss://stream.binance.com:9443/ws/paxgusdt@kline_'+$('iv').value);
+ws.onopen=()=>setSt('● Đang cập nhật trực tiếp','var(--up)');
+ws.onmessage=e=>{const k=JSON.parse(e.data).k,row=[k.t,+k.o,+k.h,+k.l,+k.c,+k.v],last=LV[LV.length-1],pc=LV.length>1?LV[LV.length-2][4]:row[1];
+if(last&&last[0]===row[0])LV[LV.length-1]=row;else{LV.push(row);if(LV.length>500)LV.shift()}
+$('lp').textContent=row[4].toFixed(2);const d=row[4]-pc;$('lc').innerHTML='<span class="'+(d>=0?'up':'dn')+'">'+(d>=0?'▲ +':'▼ ')+d.toFixed(2)+'</span>';
+if(Date.now()-lt>2000){lt=Date.now();refresh()}};
+ws.onclose=()=>{if(live){setSt('Mất kết nối, đang thử lại...','var(--dn)');setTimeout(openWS,3000)}}}
+$('iv').onchange=()=>{if(live){stopLive();toggleLive()}};
+addEventListener('resize',()=>{if(P.length>=30&&$('out').style.display!='none')run()});
+demo();
+</script>
+</body>
+</html>
